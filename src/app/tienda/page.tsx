@@ -1,21 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type Product = {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  stock: number;
-  reserved: number;
-};
-
-type CartLine = { product: Product; quantity: number };
-
-const disponible = (p: Product) => p.stock - p.reserved;
+import { useCart } from "@/lib/cart";
+import { Catalogo } from "@/components/Catalogo";
+import type { Item } from "@/components/ProductCard";
+import Link from "next/link";
 type PrintLine = {
-  id: string;          // id del PrintJob devuelto por la subida
+  id: string;
   fileName: string;
   pages: number;
   copies: number;
@@ -26,13 +17,8 @@ type PrintLine = {
 };
 
 export default function TiendaPage() {
-  const [productos, setProductos] = useState<Product[]>([]);
-  const [carrito, setCarrito] = useState<CartLine[]>([]);
-  const [nombre, setNombre] = useState("");
-  const [email, setEmail] = useState("");
-  const [cargando, setCargando] = useState(true);
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { cart, add, remove } = useCart();
+  const [detalle, setDetalle] = useState<Record<string, Item>>({});
   const [impresiones, setImpresiones] = useState<PrintLine[]>([]);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [opciones, setOpciones] = useState({
@@ -42,45 +28,39 @@ export default function TiendaPage() {
     paper: "a4" as "a4" | "foto",
   });
   const [subiendo, setSubiendo] = useState(false);
+  const [nombre, setNombre] = useState("");
+  const [email, setEmail] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Trae nombre, precio rebajado y stock de los productos que están en el carrito
+  const ids = Object.keys(cart).sort().join(",");
   useEffect(() => {
-    fetch("/api/products?active=true")
-      .then((res) => {
-        if (!res.ok) throw new Error("No se pudieron cargar los productos");
-        return res.json();
+    if (!ids) {
+      setDetalle({});
+      return;
+    }
+    let vigente = true;
+    fetch(`/api/catalogo?ids=${ids}`)
+      .then((res) => res.json())
+      .then((d: { items: Item[] }) => {
+        if (vigente) setDetalle(Object.fromEntries(d.items.map((i) => [i.id, i])));
       })
-      .then((data: Product[]) => setProductos(data.filter((p) => disponible(p) > 0)))
-      .catch((e) => setError(e instanceof Error ? e.message : "Error"))
-      .finally(() => setCargando(false));
-  }, []);
+      .catch(() => {
+        /* se reintenta cuando cambie el carrito */
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [ids]);
 
-  function cantidadEnCarrito(id: string) {
-    return carrito.find((l) => l.product.id === id)?.quantity ?? 0;
-  }
-
-  function agregar(p: Product) {
-    if (cantidadEnCarrito(p.id) >= disponible(p)) return;
-    setCarrito((prev) => {
-      const linea = prev.find((l) => l.product.id === p.id);
-      if (linea) {
-        return prev.map((l) =>
-          l.product.id === p.id ? { ...l, quantity: l.quantity + 1 } : l
-        );
-      }
-      return [...prev, { product: p, quantity: 1 }];
-    });
-  }
-
-  function quitar(id: string) {
-    setCarrito((prev) =>
-      prev
-        .map((l) => (l.product.id === id ? { ...l, quantity: l.quantity - 1 } : l))
-        .filter((l) => l.quantity > 0)
-    );
-  }
-
+  const lineas = Object.entries(cart).flatMap(([id, qty]) =>
+    detalle[id] ? [{ item: detalle[id], qty }] : []
+  );
+  const totalProductos = lineas.reduce((s, l) => s + l.item.precioFinal * l.qty, 0);
   const totalImpresion = impresiones.reduce((s, p) => s + p.price, 0);
-  const total = carrito.reduce((s, l) => s + l.product.price * l.quantity, 0) + totalImpresion;
-  
+  const total = totalProductos + totalImpresion;
+
   async function subirArchivo() {
     if (!archivo) return;
     setError(null);
@@ -122,11 +102,11 @@ export default function TiendaPage() {
   function quitarImpresion(id: string) {
     setImpresiones((prev) => prev.filter((p) => p.id !== id));
   }
-  
+
   async function pagar() {
     setError(null);
 
-    if (carrito.length === 0 && impresiones.length === 0) {
+    if (lineas.length === 0 && impresiones.length === 0) {
       setError("Agregá al menos un producto o un archivo para imprimir");
       return;
     }
@@ -143,13 +123,12 @@ export default function TiendaPage() {
         body: JSON.stringify({
           customerName: nombre,
           customerEmail: email,
-          items: carrito.map((l) => ({ productId: l.product.id, quantity: l.quantity })),
+          items: lineas.map((l) => ({ productId: l.item.id, quantity: l.qty })),
           printJobIds: impresiones.map((p) => p.id),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo crear el pedido");
-      // Va a la página de pago de Mercado Pago
       window.location.href = data.initPoint;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");
@@ -157,51 +136,45 @@ export default function TiendaPage() {
     }
   }
 
-  if (cargando) return <p className="aero-status">Cargando productos...</p>;
-
   return (
-    <main className="aero-main">
-      <h1 className="aero-title">Tienda</h1>
+    <main className="aero-main" style={{ maxWidth: 1000 }}>
+      <p>
+        <Link href="/">← Volver al inicio</Link>
+      </p>
+      <h1 className="aero-title">Armar pedido</h1>
 
-      {productos.length === 0 && <p className="aero-muted">No hay productos disponibles en este momento.</p>}
+      <Catalogo mostrarFiltros pageSize={12} />
 
-      {productos.map((p) => (
-        <section key={p.id} className="aero-card">
-          <p style={{ fontSize: 18, fontWeight: 600 }}>{p.name}</p>
-          {p.description && <p className="aero-muted">{p.description}</p>}
-          <p>
-            ${p.price} · quedan {disponible(p)}
-          </p>
-          <button
-            onClick={() => agregar(p)}
-            disabled={cantidadEnCarrito(p.id) >= disponible(p)}
-            className="aero-btn"
-          >
-            Agregar
-          </button>
-        </section>
-      ))}
+      <h2 id="carrito" className="aero-subtitle">Tu carrito</h2>
+      {lineas.length === 0 && <p className="aero-muted">Todavía no agregaste productos.</p>}
 
-      <h2 className="aero-subtitle">Tu carrito</h2>
-      {carrito.length === 0 && <p className="aero-muted">Todavía no agregaste productos.</p>}
-
-      {carrito.map((l) => (
+      {lineas.map((l) => (
         <div
-          key={l.product.id}
+          key={l.item.id}
           className="aero-card"
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
         >
           <span>
-            {l.product.name} x {l.quantity}
+            {l.item.name} x {l.qty}
+            {l.item.porcentaje > 0 && (
+              <span style={{ color: "#b42318" }}> (-{l.item.porcentaje}%)</span>
+            )}
+            <br />
+            <strong>${(l.item.precioFinal * l.qty).toLocaleString("es-AR")}</strong>
           </span>
           <span>
-            <button onClick={() => quitar(l.product.id)} className="aero-btn aero-btn-small">−</button>
-            <button onClick={() => agregar(l.product)} className="aero-btn aero-btn-small">+</button>
+            <button onClick={() => remove(l.item.id)} className="aero-btn aero-btn-small">−</button>
+            <button
+              onClick={() => add(l.item.id, l.item.disponible)}
+              disabled={l.qty >= l.item.disponible}
+              className="aero-btn aero-btn-small"
+            >
+              +
+            </button>
           </span>
         </div>
       ))}
 
-      <p className="aero-total">Total: ${total}</p>
       <h2 className="aero-subtitle">Imprimir un archivo</h2>
       <div className="aero-card">
         <input
@@ -234,7 +207,9 @@ export default function TiendaPage() {
             type="checkbox"
             checked={opciones.color}
             disabled={opciones.paper === "foto"}
-            onChange={(e) => setOpciones((o) => ({ ...o, color: e.target.checked, duplex: e.target.checked ? false : o.duplex }))}
+            onChange={(e) =>
+              setOpciones((o) => ({ ...o, color: e.target.checked, duplex: e.target.checked ? false : o.duplex }))
+            }
           />{" "}
           Color (solo simple faz)
         </label>
@@ -254,28 +229,36 @@ export default function TiendaPage() {
           type="number"
           min={1}
           value={opciones.copies}
-          onChange={(e) => setOpciones((o) => ({ ...o, copies: Math.max(1, Number(e.target.value) || 1) }))}
+          onChange={(e) =>
+            setOpciones((o) => ({ ...o, copies: Math.max(1, Number(e.target.value) || 1) }))
+          }
           className="aero-input"
         />
 
-        <button
-          onClick={subirArchivo}
-          disabled={!archivo || subiendo}
-          className="aero-btn aero-btn-block"
-        >
+        <button onClick={subirArchivo} disabled={!archivo || subiendo} className="aero-btn aero-btn-block">
           {subiendo ? "Subiendo..." : "Agregar archivo al pedido"}
         </button>
       </div>
 
       {impresiones.map((p) => (
-        <div key={p.id} className="aero-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div
+          key={p.id}
+          className="aero-card"
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
+        >
           <span>
             {p.fileName} · {p.pages} pág · {p.copies} copia(s) · {p.paper === "foto" ? "foto" : "A4"}
-            {p.color ? " · color" : " · B/N"}{p.duplex ? " · doble faz" : ""} — ${p.price}
+            {p.color ? " · color" : " · B/N"}
+            {p.duplex ? " · doble faz" : ""} — ${p.price}
           </span>
-          <button onClick={() => quitarImpresion(p.id)} className="aero-btn aero-btn-small">Quitar</button>
+          <button onClick={() => quitarImpresion(p.id)} className="aero-btn aero-btn-small">
+            Quitar
+          </button>
         </div>
       ))}
+
+      <p className="aero-total">Total: ${total.toLocaleString("es-AR")}</p>
+
       <h2 className="aero-subtitle">Tus datos</h2>
       <input
         placeholder="Nombre"
@@ -295,7 +278,7 @@ export default function TiendaPage() {
 
       <button
         onClick={pagar}
-        disabled={enviando || (carrito.length === 0 && impresiones.length === 0)}
+        disabled={enviando || (lineas.length === 0 && impresiones.length === 0)}
         className="aero-btn aero-btn-block"
       >
         {enviando ? "Preparando el pago..." : "Pagar con Mercado Pago"}
