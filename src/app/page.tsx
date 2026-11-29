@@ -1,5 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { porcentajesVigentes, aplicarPorcentaje } from "@/lib/offers";
+
+export const dynamic = "force-dynamic";
 
 const LIBRERIA = [
   { nombre: "Lapicera BIC azul y negra", precio: 1200, img: "/imagenes/lapicera-bic.webp" },
@@ -13,20 +17,48 @@ const BAZAR = [
   { nombre: "Jarrón de vidrio", precio: 5000, img: "/imagenes/jarron.webp" },
 ];
 
-function Producto({ nombre, precio, img }: { nombre: string; precio: number; img: string }) {
+const IMG: Record<string, string> = Object.fromEntries(
+  [...LIBRERIA, ...BAZAR].map((p) => [p.nombre, p.img])
+);
+
+function Producto({
+  nombre,
+  precio,
+  img,
+  porcentaje,
+}: {
+  nombre: string;
+  precio: number;
+  img?: string;
+  porcentaje?: number;
+}) {
   return (
     <div className="aero-card" style={{ textAlign: "center" }}>
-      <Image
-        src={img}
-        alt={nombre}
-        width={400}
-        height={400}
-        style={{ width: "100%", height: "auto", borderRadius: 12 }}
-      />
+      {img && (
+        <Image
+          src={img}
+          alt={nombre}
+          width={400}
+          height={400}
+          style={{ width: "100%", height: "auto", borderRadius: 12 }}
+        />
+      )}
       <p style={{ fontSize: 18, fontWeight: 700, marginTop: 10 }}>{nombre}</p>
-      <p style={{ fontSize: 22, fontWeight: 800, color: "#0b5fa8" }}>
-        ${precio.toLocaleString("es-AR")}
-      </p>
+      {porcentaje ? (
+        <>
+          <p style={{ textDecoration: "line-through", color: "#6b7b8c" }}>
+            ${precio.toLocaleString("es-AR")}
+          </p>
+          <p style={{ fontSize: 22, fontWeight: 800, color: "#0b5fa8" }}>
+            ${aplicarPorcentaje(precio, porcentaje).toLocaleString("es-AR")}{" "}
+            <span style={{ color: "#b42318", fontSize: 16 }}>-{porcentaje}%</span>
+          </p>
+        </>
+      ) : (
+        <p style={{ fontSize: 22, fontWeight: 800, color: "#0b5fa8" }}>
+          ${precio.toLocaleString("es-AR")}
+        </p>
+      )}
     </div>
   );
 }
@@ -56,10 +88,23 @@ const grilla = {
 
 const seccion = { padding: "40px 24px", maxWidth: 1100, margin: "0 auto" } as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Ofertas vigentes hoy, calculadas en el servidor
+  const mapa = await porcentajesVigentes();
+  const productos = await prisma.product.findMany({ where: { active: true } });
+
+  const pctPorNombre = new Map<string, number>();
+  const enOferta: { nombre: string; precio: number; img?: string; porcentaje: number }[] = [];
+  for (const p of productos) {
+    const pct = mapa.get(p.id);
+    if (pct) {
+      pctPorNombre.set(p.name, pct);
+      enOferta.push({ nombre: p.name, precio: p.price, img: IMG[p.name], porcentaje: pct });
+    }
+  }
+
   return (
     <>
-      {/* Fondo de pantalla completa, con velo para que el texto se lea */}
       <div
         aria-hidden
         style={{
@@ -96,14 +141,18 @@ export default function HomePage() {
       <section id="libreria" style={seccion}>
         <Frase>«Inspiración en cada página»</Frase>
         <div style={grilla}>
-          {LIBRERIA.map((p) => <Producto key={p.nombre} {...p} />)}
+          {LIBRERIA.map((p) => (
+            <Producto key={p.nombre} {...p} porcentaje={pctPorNombre.get(p.nombre)} />
+          ))}
         </div>
       </section>
 
       <section id="bazar" style={seccion}>
         <Frase>«Dale color a tu hogar»</Frase>
         <div style={grilla}>
-          {BAZAR.map((p) => <Producto key={p.nombre} {...p} />)}
+          {BAZAR.map((p) => (
+            <Producto key={p.nombre} {...p} porcentaje={pctPorNombre.get(p.nombre)} />
+          ))}
         </div>
       </section>
 
@@ -127,18 +176,25 @@ export default function HomePage() {
 
       <section id="ofertas" style={seccion}>
         <Frase>«Grandes ideas, pequeños precios»</Frase>
-        <div className="aero-card" style={{ textAlign: "center", padding: 32 }}>
-          <p style={{ fontSize: 22, fontWeight: 700 }}>Ofertas con 30% de descuento</p>
-          <p className="aero-muted">Próximamente: productos seleccionados de librería y bazar.</p>
-        </div>
+        {enOferta.length === 0 ? (
+          <div className="aero-card" style={{ textAlign: "center", padding: 32 }}>
+            <p className="aero-muted">No hay ofertas por ahora. ¡Volvé pronto!</p>
+          </div>
+        ) : (
+          <div style={grilla}>
+            {enOferta.map((p) => (
+              <Producto key={p.nombre} {...p} />
+            ))}
+          </div>
+        )}
       </section>
 
       <footer className="aero-card" style={{ margin: "24px auto 40px", maxWidth: 1100, textAlign: "center" }}>
         <p style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Librería Bazar</p>
-        <p className="aero-muted">Dirección: Godoy Cruz 1899,Ciudad Lujan de Cuyo a metros de Calle Sanmartin</p>
-        <p className="aero-muted">Horario de atención: Lunes a Sabado de 07:00 a 22:00</p>
-        <p className="aero-muted">Teléfono / WhatsApp: 2615540465</p>
-        <p className="aero-muted">Email: libreriabazar73@gmail.com</p>
+        <p className="aero-muted">Dirección: TODO</p>
+        <p className="aero-muted">Horario de atención: TODO</p>
+        <p className="aero-muted">Teléfono / WhatsApp: TODO</p>
+        <p className="aero-muted">Email: TODO</p>
       </footer>
     </>
   );
