@@ -7,7 +7,8 @@ type RefundRequest = {
 };
 
 // POST /api/orders/:id/refunds
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const noAutorizado = exigirAdmin(req);
   if (noAutorizado) return noAutorizado;
   const body = (await req.json().catch(() => null)) as RefundRequest | null;

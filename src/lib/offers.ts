@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 
 export const PORCENTAJE_MAXIMO = 50;
 
+// Tipo del cliente que se recibe dentro de prisma.$transaction
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
 // Valida el porcentaje que carga el admin: entero entre 1 y 50
 export function validarPorcentaje(p: unknown): number | null {
   if (typeof p !== "number" || !Number.isInteger(p)) return null;
@@ -14,7 +17,7 @@ export function validarPorcentaje(p: unknown): number | null {
 export async function precioVigente(
   productId: string,
   precioBase: number,
-  tx = prisma
+  tx: Tx = prisma
 ): Promise<number> {
   const ahora = new Date();
   const promos = await tx.promotion.findMany({
