@@ -175,7 +175,8 @@ export default function TiendaPage() {
         </div>
       ))}
 
-      <h2 className="aero-subtitle">Imprimir un archivo</h2>
+           
+      <h2 id="imprimir" className="aero-subtitle">Imprimir un archivo</h2>
       <div className="aero-card">
         <input
           type="file"

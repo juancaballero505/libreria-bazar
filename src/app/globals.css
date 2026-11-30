@@ -149,5 +149,65 @@ body {
   padding: 24px;
 }
 
+/* Títulos luminosos: texto blanco con contorno azul y resplandor, legible sobre cualquier fondo */
+.aero-glow-title {
+  font-size: clamp(38px, 8vw, 76px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: #fff;
+  -webkit-text-stroke: 1.5px #0b5fa8;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 10px rgba(80, 190, 255, 0.95),
+    0 0 26px rgba(21, 131, 215, 0.9),
+    0 4px 0 #0b4f86;
+}
 
+.aero-glow-phrase {
+  font-size: clamp(20px, 3.5vw, 32px);
+  font-weight: 700;
+  text-align: center;
+  color: #0b4f86;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.95), 0 0 14px rgba(255, 255, 255, 0.9);
+  margin: 8px 0 28px;
+}
+
+.aero-tile {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.aero-tile:hover {
+  transform: translateY(-4px);
+}
+.aero-tile-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0b5fa8;
+  margin: 10px 0 4px;
+}
+
+.aero-nav {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 16px 12px;
+}
+.aero-nav a {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #0b4f86;
+  background: var(--aero-glass);
+  border: 1px solid var(--aero-border);
+}
+.aero-nav a[aria-current="page"] {
+  color: #fff;
+  background: var(--aero-blue);
+}
 

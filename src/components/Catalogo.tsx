@@ -15,10 +15,14 @@ type Respuesta = { items: Item[]; total: number };
 export function Catalogo({
   categoria = "",
   mostrarFiltros = false,
+  mostrarBuscador = true,
+  mensajeVacio = "No hay productos para mostrar.",
   pageSize = 12,
 }: {
   categoria?: string;
   mostrarFiltros?: boolean;
+  mostrarBuscador?: boolean;
+  mensajeVacio?: string;
   pageSize?: number;
 }) {
   const [cat, setCat] = useState(categoria);
@@ -66,12 +70,14 @@ export function Catalogo({
 
   return (
     <div>
-      <input
-        placeholder="Buscar producto..."
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        className="aero-input"
-      />
+      {mostrarBuscador && (
+        <input
+          placeholder="Buscar producto..."
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          className="aero-input"
+        />
+      )}
 
       {mostrarFiltros && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
@@ -93,7 +99,11 @@ export function Catalogo({
 
       {error && <p className="aero-error">{error}</p>}
       {!data && !error && <p className="aero-muted">Cargando productos...</p>}
-      {data && data.items.length === 0 && <p className="aero-muted">No hay productos para mostrar.</p>}
+      {data && data.items.length === 0 && (
+        <div className="aero-card" style={{ textAlign: "center", padding: 32 }}>
+          <p className="aero-muted">{mensajeVacio}</p>
+        </div>
+      )}
 
       <div
         style={{
@@ -115,7 +125,11 @@ export function Catalogo({
           <span>
             Página {page} de {totalPaginas}
           </span>
-          <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPaginas} className="aero-btn aero-btn-small">
+          <button
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page >= totalPaginas}
+            className="aero-btn aero-btn-small"
+          >
             Siguiente
           </button>
         </div>
