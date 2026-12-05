@@ -19,6 +19,9 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "librería-bazar | Lujan de Cuyo",
   description: "Artículos de librería, bazar, regalos e impresiones en Luján de Cuyo.",
+  verification: {
+  google: "yP9kO6JJvlYL5av523_nDM-yiaw_tObJ1JkROda7tic",
+  },
 };
 
 export default function RootLayout({
