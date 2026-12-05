@@ -4,7 +4,7 @@ import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import { CartLink } from "@/components/CartLink";
 import Link from "next/link";
-
+import MusicPlayer from "@/components/MusicPlayer";
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
@@ -38,9 +38,11 @@ export default function RootLayout({
   </Link>
 </div>
     {children}
+    <MusicPlayer />
     <CartLink />
   </CartProvider>
       </body>
     </html>
   );
 }
+
