@@ -108,6 +108,7 @@ model PrintJob {
   createdAt    DateTime  @default(now())
   dueAt        DateTime?
   printedAt    DateTime?
+  file         PrintFile?
 }
 
 model Refund {
@@ -122,3 +123,11 @@ model Refund {
   createdAt   DateTime  @default(now())
 }
 
+model PrintFile {
+  id         String   @id @default(cuid())
+  printJobId String   @unique
+  printJob   PrintJob @relation(fields: [printJobId], references: [id], onDelete: Cascade)
+  mime       String
+  data       Bytes
+  createdAt  DateTime @default(now())
+}

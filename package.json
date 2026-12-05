@@ -6,8 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "postinstall": "prisma skills sync || exit 0"
+    "lint": "eslint ."
+    
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

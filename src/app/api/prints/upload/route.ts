@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
-import { randomUUID } from "crypto";
 import { PDFDocument } from "pdf-lib";
 import { prisma } from "@/lib/prisma";
 import { calcularPrecioImpresion, Paper } from "@/lib/print";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const CARPETA = path.join(process.cwd(), "storage", "prints");
 
 type Tipo = "pdf" | "jpg" | "png";
 
@@ -70,21 +66,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // El archivo queda fuera de la carpeta pública: solo el admin puede verlo
-  const nombreGuardado = `${randomUUID()}.${tipo}`;
-  await mkdir(CARPETA, { recursive: true });
-  await writeFile(path.join(CARPETA, nombreGuardado), bytes);
+  const mime = tipo === "pdf" ? "application/pdf" : tipo === "jpg" ? "image/jpeg" : "image/png";
 
   const job = await prisma.printJob.create({
     data: {
       originalName: file.name,
-      storagePath: nombreGuardado,
+      storagePath: "db",
       pages,
       copies,
       color,
       duplex,
       paper,
       price,
+      file: { create: { mime, data: bytes } },
     },
   });
 
