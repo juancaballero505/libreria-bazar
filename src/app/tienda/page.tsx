@@ -129,7 +129,8 @@ export default function TiendaPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo crear el pedido");
-      window.location.href = data.initPoint;
+      window.open(data.initPoint, "_blank", "noopener,noreferrer");
+      setEnviando(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");
       setEnviando(false);

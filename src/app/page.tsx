@@ -62,7 +62,7 @@ export default function HomePage() {
         <h1 className="aero-glow-title" style={{ fontSize: "clamp(44px, 10vw, 96px)" }}>
           Librería Bazar
         </h1>
-        <p className="aero-glow-phrase">Tu espacio, siempre.</p>
+        <p className="aero-glow-phrase"></p>
         <Link
           href="/tienda"
           className="aero-btn"

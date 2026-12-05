@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import { CartLink } from "@/components/CartLink";
+import Link from "next/link";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -31,6 +32,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <CartProvider>
+          <div style={{ position: "fixed", top: 16, left: 16, zIndex: 50 }}>
+  <Link href="/" className="aero-btn aero-btn-small" style={{ textDecoration: "none" }}>
+    🏠 Inicio
+  </Link>
+</div>
     {children}
     <CartLink />
   </CartProvider>

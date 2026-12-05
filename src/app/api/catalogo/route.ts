@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   } else if (categoria && CATEGORIAS[categoria]) {
     where.category = { name: CATEGORIAS[categoria] };
   }
-  if (buscar) where.name = { contains: buscar };
+  if (buscar) where.name = { contains: buscar, mode: "insensitive" };
 
   const [total, productos] = await Promise.all([
     prisma.product.count({ where }),

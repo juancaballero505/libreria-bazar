@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
 
   if (search) {
     where.OR = [
-      { name: { contains: search } },
-      { sku: { contains: search.toUpperCase() } },
+    { name: { contains: search, mode: "insensitive" } },
+    { sku: { contains: search, mode: "insensitive" } },
     ];
   }
   if (categoryId) where.categoryId = categoryId;
